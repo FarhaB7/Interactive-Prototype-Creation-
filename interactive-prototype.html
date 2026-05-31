@@ -1,0 +1,1275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flo — Interactive Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Clash+Display:wght@400;500;600;700&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ── RESET & BASE ─────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg:       #0a0a0f;
+  --surface:  #111118;
+  --card:     #181820;
+  --border:   rgba(255,255,255,0.07);
+  --green:    #00e5a0;
+  --green2:   #00b87a;
+  --red:      #ff4d6d;
+  --amber:    #ffb830;
+  --blue:     #4d9fff;
+  --text:     #f0eee8;
+  --muted:    rgba(240,238,232,0.4);
+  --dimmed:   rgba(240,238,232,0.15);
+  --phone-w:  340px;
+  --phone-h:  680px;
+}
+html, body {
+  height: 100%; background: var(--bg);
+  font-family: 'Outfit', sans-serif;
+  color: var(--text); overflow-x: hidden;
+}
+
+/* ── PROTOTYPE SHELL ──────────────────────── */
+.proto-shell {
+  display: grid;
+  grid-template-columns: 260px 1fr 300px;
+  min-height: 100vh;
+  gap: 0;
+}
+
+/* ── LEFT PANEL — FLOW MAP ───────────────── */
+.flow-panel {
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  padding: 1.5rem 1.2rem;
+  overflow-y: auto;
+  position: sticky; top: 0; height: 100vh;
+}
+.panel-title {
+  font-family: 'Clash Display', sans-serif;
+  font-size: 0.7rem; letter-spacing: 0.18em;
+  text-transform: uppercase; color: var(--muted);
+  margin-bottom: 1.2rem;
+  display: flex; align-items: center; gap: 0.5rem;
+}
+.panel-title::before {
+  content: ''; display: block;
+  width: 6px; height: 6px; border-radius: 50%; background: var(--green);
+  animation: pulse 2s infinite;
+}
+@keyframes pulse {
+  0%,100% { opacity: 1; } 50% { opacity: 0.3; }
+}
+.flow-node {
+  display: flex; align-items: center; gap: 0.7rem;
+  padding: 0.6rem 0.8rem; border-radius: 8px;
+  cursor: pointer; margin-bottom: 0.2rem;
+  transition: background 0.15s;
+  position: relative;
+}
+.flow-node:hover { background: rgba(255,255,255,0.04); }
+.flow-node.active { background: rgba(0,229,160,0.08); }
+.flow-node.active .fn-dot { background: var(--green); }
+.fn-dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--dimmed); flex-shrink: 0;
+  transition: background 0.2s;
+}
+.fn-label {
+  font-size: 0.8rem; color: var(--muted);
+  transition: color 0.2s;
+}
+.flow-node.active .fn-label { color: var(--text); }
+.flow-connector {
+  width: 1px; height: 18px; background: var(--border);
+  margin: 0 0 0 1.15rem;
+}
+.flow-group-label {
+  font-size: 0.62rem; letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--dimmed); padding: 0.4rem 0.8rem; margin-top: 0.8rem;
+  margin-bottom: 0.2rem;
+}
+
+/* interaction log */
+.interaction-log {
+  margin-top: 2rem;
+  border-top: 1px solid var(--border);
+  padding-top: 1.2rem;
+}
+.log-entry {
+  display: flex; align-items: flex-start; gap: 0.5rem;
+  padding: 0.4rem 0; border-bottom: 1px solid rgba(255,255,255,0.03);
+  animation: slideIn 0.3s ease;
+}
+@keyframes slideIn {
+  from { opacity: 0; transform: translateX(-8px); }
+  to   { opacity: 1; transform: none; }
+}
+.log-icon { font-size: 0.7rem; margin-top: 0.1rem; flex-shrink: 0; }
+.log-text { font-size: 0.68rem; color: var(--muted); line-height: 1.4; }
+.log-time { font-size: 0.6rem; color: var(--dimmed); margin-left: auto; flex-shrink: 0; }
+
+/* ── CENTER — DEVICE STAGE ────────────────── */
+.device-stage {
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  padding: 2rem; gap: 1.5rem;
+  background: radial-gradient(ellipse 80% 60% at 50% 40%, rgba(0,229,160,0.04) 0%, transparent 70%);
+}
+.stage-header {
+  text-align: center;
+}
+.stage-title {
+  font-family: 'Clash Display', sans-serif;
+  font-size: 1.5rem; font-weight: 600;
+  background: linear-gradient(135deg, var(--text), var(--green));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+}
+.stage-sub {
+  font-size: 0.78rem; color: var(--muted); margin-top: 0.3rem;
+}
+.screen-name-badge {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  background: rgba(0,229,160,0.08); border: 1px solid rgba(0,229,160,0.2);
+  color: var(--green); padding: 0.3rem 0.9rem; border-radius: 20px;
+  font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase;
+  margin-top: 0.5rem;
+}
+
+/* ── PHONE FRAME ──────────────────────────── */
+.phone-wrap { position: relative; }
+.phone-frame {
+  width: var(--phone-w); height: var(--phone-h);
+  background: #0d0d14;
+  border: 8px solid #1e1e2d;
+  border-radius: 44px;
+  overflow: hidden;
+  position: relative;
+  box-shadow:
+    0 0 0 1px rgba(255,255,255,0.06),
+    0 40px 80px rgba(0,0,0,0.6),
+    0 0 60px rgba(0,229,160,0.05);
+}
+.phone-notch {
+  position: absolute; top: 0; left: 50%;
+  transform: translateX(-50%);
+  width: 100px; height: 24px;
+  background: #1e1e2d;
+  border-radius: 0 0 16px 16px; z-index: 100;
+}
+.phone-statusbar {
+  position: absolute; top: 0; left: 0; right: 0;
+  height: 44px; z-index: 99;
+  display: flex; align-items: flex-end; justify-content: space-between;
+  padding: 0 1.2rem 6px;
+  pointer-events: none;
+}
+.status-time {
+  font-family: 'Clash Display', sans-serif;
+  font-size: 0.7rem; font-weight: 600; color: var(--text);
+}
+.status-icons { display: flex; gap: 0.3rem; align-items: center; font-size: 0.65rem; color: var(--muted); }
+
+/* ── SCREENS ──────────────────────────────── */
+.screen {
+  position: absolute; inset: 0;
+  overflow: hidden;
+  opacity: 0; pointer-events: none;
+  transition: none;
+}
+.screen.entering  { animation: screenIn  0.35s cubic-bezier(0.22,1,0.36,1) forwards; }
+.screen.exiting   { animation: screenOut 0.25s cubic-bezier(0.4,0,1,1) forwards; }
+.screen.active    { opacity: 1; pointer-events: all; }
+
+@keyframes screenIn  { from { opacity:0; transform:translateX(40px);  } to { opacity:1; transform:none; } }
+@keyframes screenOut { from { opacity:1; transform:none;              } to { opacity:0; transform:translateX(-40px); } }
+@keyframes slideUp   { from { opacity:0; transform:translateY(60px);  } to { opacity:1; transform:none; } }
+@keyframes fadeIn    { from { opacity:0; }                              to { opacity:1; } }
+
+/* ── SCREEN 1: SPLASH ─────────────────────── */
+#screen-splash {
+  background: linear-gradient(160deg, #0d1a14 0%, #0a0a0f 100%);
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 1rem;
+}
+.splash-logo {
+  font-family: 'Clash Display', sans-serif;
+  font-size: 3rem; font-weight: 700;
+  color: var(--green); letter-spacing: -0.03em;
+  animation: fadeIn 0.6s ease;
+}
+.splash-tag {
+  font-size: 0.78rem; color: var(--muted);
+  animation: fadeIn 0.8s 0.2s ease both;
+}
+.splash-btn {
+  margin-top: 2rem;
+  background: var(--green); color: #0a0f0d;
+  border: none; border-radius: 24px;
+  padding: 0.85rem 2.5rem;
+  font-family: 'Outfit', sans-serif; font-size: 0.9rem; font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s;
+  animation: slideUp 0.7s 0.4s ease both;
+}
+.splash-btn:hover { transform: scale(1.03); box-shadow: 0 0 24px rgba(0,229,160,0.3); }
+.splash-circles {
+  position: absolute; inset: 0; pointer-events: none; overflow: hidden;
+}
+.splash-circle {
+  position: absolute; border-radius: 50%;
+  border: 1px solid rgba(0,229,160,0.08);
+}
+.sc1 { width: 300px; height: 300px; top: -80px; right: -80px; }
+.sc2 { width: 200px; height: 200px; bottom: 40px; left: -60px; }
+.sc3 { width: 120px; height: 120px; bottom: 120px; right: 20px; }
+
+/* ── SCREEN 2: ONBOARDING ─────────────────── */
+#screen-onboard {
+  background: var(--surface);
+  display: flex; flex-direction: column;
+  padding: 60px 1.5rem 1.5rem;
+}
+.onboard-step {
+  display: flex; gap: 0.3rem; margin-bottom: 2rem;
+}
+.os-dot {
+  height: 3px; border-radius: 2px; background: var(--dimmed);
+  transition: all 0.3s;
+}
+.os-dot.done { background: var(--green); }
+.os-dot.active { background: var(--green); flex: 2; }
+.onboard-illus {
+  flex: 1; display: flex; align-items: center; justify-content: center;
+}
+.illus-card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 20px; padding: 2rem; width: 100%;
+  display: flex; flex-direction: column; align-items: center; gap: 1rem;
+  animation: slideUp 0.5s ease;
+}
+.illus-icon { font-size: 3rem; }
+.illus-amt {
+  font-family: 'Clash Display', sans-serif;
+  font-size: 2.2rem; font-weight: 700;
+  color: var(--green);
+}
+.illus-sublabel { font-size: 0.75rem; color: var(--muted); text-align: center; }
+.onboard-text { margin-bottom: 1.5rem; }
+.onboard-h { font-family: 'Clash Display', sans-serif; font-size: 1.5rem; font-weight: 600; line-height: 1.2; margin-bottom: 0.5rem; }
+.onboard-p { font-size: 0.82rem; color: var(--muted); line-height: 1.6; }
+.btn-full {
+  background: var(--green); color: #0a0f0d;
+  border: none; border-radius: 16px;
+  padding: 0.9rem 1.5rem; width: 100%;
+  font-family: 'Outfit', sans-serif; font-size: 0.95rem; font-weight: 600;
+  cursor: pointer; transition: opacity 0.15s, transform 0.15s;
+}
+.btn-full:hover { opacity: 0.9; transform: translateY(-1px); }
+.btn-ghost-full {
+  background: transparent; color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 16px; padding: 0.8rem 1.5rem; width: 100%;
+  font-family: 'Outfit', sans-serif; font-size: 0.9rem;
+  cursor: pointer; margin-top: 0.5rem; transition: border-color 0.15s;
+}
+.btn-ghost-full:hover { border-color: var(--green); color: var(--green); }
+
+/* ── SCREEN 3: HOME DASHBOARD ─────────────── */
+#screen-home {
+  background: var(--bg);
+  display: flex; flex-direction: column;
+  padding: 50px 0 0;
+  overflow-y: auto;
+}
+.home-header {
+  padding: 1rem 1.2rem 0;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.home-greeting { font-size: 0.75rem; color: var(--muted); }
+.home-name { font-family: 'Clash Display', sans-serif; font-size: 1.3rem; font-weight: 600; }
+.avatar {
+  width: 38px; height: 38px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--green), var(--blue));
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.8rem; font-weight: 700; color: #fff; flex-shrink: 0;
+}
+.balance-card {
+  margin: 1rem 1.2rem;
+  background: linear-gradient(135deg, #0d2018, #0a1a12);
+  border: 1px solid rgba(0,229,160,0.15);
+  border-radius: 20px; padding: 1.4rem;
+  position: relative; overflow: hidden;
+  cursor: pointer;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+.balance-card:hover { transform: translateY(-2px); box-shadow: 0 8px 32px rgba(0,229,160,0.1); }
+.balance-card::before {
+  content: ''; position: absolute;
+  width: 200px; height: 200px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(0,229,160,0.08), transparent 70%);
+  right: -40px; top: -40px; pointer-events: none;
+}
+.bc-label { font-size: 0.7rem; color: rgba(0,229,160,0.6); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 0.4rem; }
+.bc-amount {
+  font-family: 'Clash Display', sans-serif;
+  font-size: 2.4rem; font-weight: 700;
+  color: var(--text); line-height: 1;
+  animation: countUp 1s ease;
+}
+@keyframes countUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.bc-change { font-size: 0.72rem; color: var(--green); margin-top: 0.4rem; }
+.bc-cardnum { font-size: 0.68rem; color: var(--muted); margin-top: 0.8rem; letter-spacing: 0.2em; }
+
+.quick-actions {
+  display: grid; grid-template-columns: repeat(4,1fr);
+  gap: 0.6rem; padding: 0 1.2rem; margin-bottom: 1rem;
+}
+.qa-item {
+  display: flex; flex-direction: column; align-items: center; gap: 0.4rem;
+  padding: 0.8rem 0.3rem; border-radius: 12px;
+  background: var(--card); border: 1px solid var(--border);
+  cursor: pointer; transition: background 0.15s, transform 0.15s;
+}
+.qa-item:hover { background: rgba(0,229,160,0.06); transform: translateY(-2px); }
+.qa-icon { font-size: 1.2rem; }
+.qa-label { font-size: 0.6rem; color: var(--muted); text-align: center; }
+
+.section-hd {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 1.2rem; margin-bottom: 0.6rem;
+}
+.section-hd-title { font-family: 'Clash Display', sans-serif; font-size: 0.9rem; font-weight: 600; }
+.section-hd-link { font-size: 0.72rem; color: var(--green); cursor: pointer; }
+
+.tx-list { padding: 0 1.2rem 1.5rem; }
+.tx-item {
+  display: flex; align-items: center; gap: 0.9rem;
+  padding: 0.75rem 0; border-bottom: 1px solid rgba(255,255,255,0.03);
+  cursor: pointer; transition: background 0.1s;
+  border-radius: 8px; padding-left: 0.4rem; padding-right: 0.4rem;
+  margin: 0 -0.4rem;
+}
+.tx-item:hover { background: rgba(255,255,255,0.03); }
+.tx-icon-wrap {
+  width: 38px; height: 38px; border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1rem; flex-shrink: 0;
+}
+.tx-info { flex: 1; min-width: 0; }
+.tx-name { font-size: 0.82rem; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tx-date { font-size: 0.68rem; color: var(--muted); }
+.tx-amt { font-family: 'Clash Display', sans-serif; font-size: 0.9rem; font-weight: 600; flex-shrink: 0; }
+.tx-amt.pos { color: var(--green); }
+.tx-amt.neg { color: var(--text); }
+
+/* bottom nav */
+.bottom-nav {
+  position: sticky; bottom: 0;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  display: flex; padding: 0.6rem 0 0.4rem;
+}
+.bn-item {
+  flex: 1; display: flex; flex-direction: column; align-items: center; gap: 0.25rem;
+  cursor: pointer; padding: 0.3rem;
+  transition: color 0.15s;
+  color: var(--dimmed); font-size: 0.6rem;
+}
+.bn-item.active { color: var(--green); }
+.bn-icon { font-size: 1.2rem; }
+.bn-label { font-size: 0.55rem; }
+
+/* ── SCREEN 4: SEND MONEY ─────────────────── */
+#screen-send {
+  background: var(--bg);
+  display: flex; flex-direction: column;
+  padding: 50px 0 0; overflow-y: auto;
+}
+.screen-topbar {
+  display: flex; align-items: center; gap: 0.8rem;
+  padding: 1rem 1.2rem;
+}
+.back-btn {
+  width: 36px; height: 36px; border-radius: 10px;
+  background: var(--card); border: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; font-size: 0.9rem;
+  transition: background 0.15s; flex-shrink: 0;
+}
+.back-btn:hover { background: rgba(255,255,255,0.08); }
+.topbar-title { font-family: 'Clash Display', sans-serif; font-size: 1rem; font-weight: 600; }
+.contact-scroll {
+  display: flex; gap: 1rem; padding: 0 1.2rem;
+  overflow-x: auto; margin-bottom: 1.2rem;
+}
+.contact-scroll::-webkit-scrollbar { display: none; }
+.contact-chip {
+  display: flex; flex-direction: column; align-items: center; gap: 0.4rem;
+  flex-shrink: 0; cursor: pointer;
+}
+.contact-av {
+  width: 48px; height: 48px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.85rem; font-weight: 700; color: #fff;
+  border: 2px solid transparent;
+  transition: border-color 0.15s, transform 0.15s;
+}
+.contact-chip:hover .contact-av { border-color: var(--green); transform: scale(1.08); }
+.contact-chip.selected .contact-av { border-color: var(--green); }
+.contact-name { font-size: 0.65rem; color: var(--muted); }
+.amount-pad { padding: 0 1.2rem; margin-bottom: 1.2rem; }
+.amt-display {
+  text-align: center; padding: 1.5rem 0;
+  font-family: 'Clash Display', sans-serif;
+  font-size: 3rem; font-weight: 700;
+  color: var(--text);
+}
+.amt-display .amt-cents { font-size: 1.5rem; color: var(--muted); }
+.numpad {
+  display: grid; grid-template-columns: repeat(3,1fr); gap: 0.5rem;
+}
+.np-key {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 14px; padding: 0.9rem;
+  font-family: 'Clash Display', sans-serif; font-size: 1.2rem; font-weight: 500;
+  text-align: center; cursor: pointer;
+  transition: background 0.1s, transform 0.1s;
+  color: var(--text);
+}
+.np-key:hover { background: rgba(255,255,255,0.08); }
+.np-key:active { transform: scale(0.95); }
+.np-key.action { background: rgba(0,229,160,0.1); color: var(--green); border-color: rgba(0,229,160,0.2); }
+.np-key.del { font-size: 1rem; }
+
+/* ── SCREEN 5: SUCCESS ────────────────────── */
+#screen-success {
+  background: var(--bg);
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  padding: 1.5rem; text-align: center;
+}
+.success-ring {
+  width: 100px; height: 100px; border-radius: 50%;
+  background: rgba(0,229,160,0.1);
+  border: 2px solid var(--green);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 2.5rem; margin-bottom: 1.5rem;
+  animation: popIn 0.5s cubic-bezier(0.22,1,0.36,1);
+}
+@keyframes popIn { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.success-title { font-family: 'Clash Display', sans-serif; font-size: 1.6rem; font-weight: 700; margin-bottom: 0.5rem; }
+.success-sub { font-size: 0.82rem; color: var(--muted); line-height: 1.6; margin-bottom: 2rem; max-width: 22ch; margin-left: auto; margin-right: auto; }
+.success-receipt {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 16px; padding: 1.2rem; width: 100%; margin-bottom: 1.5rem;
+}
+.rcpt-row {
+  display: flex; justify-content: space-between;
+  padding: 0.4rem 0; border-bottom: 1px solid rgba(255,255,255,0.04);
+  font-size: 0.78rem;
+}
+.rcpt-row:last-child { border-bottom: none; }
+.rcpt-label { color: var(--muted); }
+.rcpt-val { font-weight: 500; }
+.rcpt-val.green { color: var(--green); }
+
+/* ── SCREEN 6: ANALYTICS ──────────────────── */
+#screen-analytics {
+  background: var(--bg);
+  display: flex; flex-direction: column;
+  padding: 50px 0 0; overflow-y: auto;
+}
+.chart-container {
+  padding: 0 1.2rem; margin-bottom: 1.2rem;
+}
+.chart-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 1rem;
+}
+.chart-title { font-family: 'Clash Display', sans-serif; font-size: 0.9rem; font-weight: 600; }
+.chart-period-tabs { display: flex; gap: 0.3rem; }
+.cpt {
+  font-size: 0.65rem; padding: 0.2rem 0.5rem; border-radius: 6px;
+  cursor: pointer; color: var(--muted);
+  transition: background 0.15s, color 0.15s;
+}
+.cpt.active { background: rgba(0,229,160,0.12); color: var(--green); }
+.bar-chart {
+  display: flex; align-items: flex-end; gap: 6px;
+  height: 120px;
+}
+.bar-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.bar {
+  width: 100%; border-radius: 4px 4px 0 0;
+  background: rgba(0,229,160,0.15);
+  transition: background 0.2s;
+  cursor: pointer;
+  animation: growBar 0.8s cubic-bezier(0.22,1,0.36,1) both;
+}
+@keyframes growBar { from { transform: scaleY(0); transform-origin: bottom; } to { transform: scaleY(1); } }
+.bar.highlight { background: var(--green); }
+.bar:hover { background: rgba(0,229,160,0.5); }
+.bar-lbl { font-size: 0.58rem; color: var(--dimmed); }
+
+.category-list { padding: 0 1.2rem 1.5rem; }
+.cat-item {
+  display: flex; align-items: center; gap: 0.9rem;
+  padding: 0.7rem 0; border-bottom: 1px solid rgba(255,255,255,0.03);
+}
+.cat-icon-wrap {
+  width: 36px; height: 36px; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center; font-size: 0.95rem;
+}
+.cat-info { flex: 1; }
+.cat-name { font-size: 0.8rem; font-weight: 500; }
+.cat-sub { font-size: 0.65rem; color: var(--muted); margin-top: 0.1rem; }
+.cat-bar-wrap { flex: 1; }
+.cat-bar-bg { height: 4px; background: var(--card); border-radius: 2px; overflow: hidden; }
+.cat-bar-fill { height: 100%; border-radius: 2px; animation: expandBar 1s ease both; }
+@keyframes expandBar { from { width: 0 !important; } }
+.cat-pct { font-size: 0.72rem; font-weight: 600; min-width: 2.5rem; text-align: right; }
+
+/* ── RIGHT PANEL — USER TESTING ───────────── */
+.testing-panel {
+  background: var(--surface);
+  border-left: 1px solid var(--border);
+  padding: 1.5rem 1.2rem;
+  overflow-y: auto;
+  position: sticky; top: 0; height: 100vh;
+  display: flex; flex-direction: column; gap: 1.2rem;
+}
+.testing-section { }
+.ts-title {
+  font-size: 0.68rem; letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--muted); margin-bottom: 0.8rem;
+  display: flex; align-items: center; gap: 0.4rem;
+}
+.ts-title .ts-icon { font-size: 0.8rem; }
+.rating-row { display: flex; gap: 0.3rem; margin-bottom: 0.6rem; }
+.star {
+  font-size: 1.2rem; cursor: pointer;
+  transition: transform 0.15s;
+  filter: grayscale(1) opacity(0.3);
+}
+.star.lit { filter: none; }
+.star:hover { transform: scale(1.2); }
+.task-list { display: flex; flex-direction: column; gap: 0.4rem; }
+.task-item {
+  display: flex; align-items: center; gap: 0.6rem;
+  padding: 0.5rem 0.7rem; border-radius: 8px;
+  background: var(--card); border: 1px solid var(--border);
+  font-size: 0.75rem; cursor: pointer;
+  transition: background 0.15s;
+}
+.task-item:hover { background: rgba(255,255,255,0.05); }
+.task-item.done { border-color: rgba(0,229,160,0.2); background: rgba(0,229,160,0.04); }
+.task-check { font-size: 0.8rem; flex-shrink: 0; }
+.task-text { color: var(--muted); flex: 1; }
+.task-item.done .task-text { color: var(--text); text-decoration: line-through; opacity: 0.6; }
+.task-time { font-size: 0.65rem; color: var(--green); }
+
+.heatmap-grid {
+  display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px;
+}
+.hm-cell {
+  aspect-ratio: 1; border-radius: 3px; cursor: pointer;
+  transition: transform 0.15s;
+}
+.hm-cell:hover { transform: scale(1.2); }
+
+.feedback-form { display: flex; flex-direction: column; gap: 0.6rem; }
+.fb-textarea {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 10px; padding: 0.7rem;
+  color: var(--text); font-family: 'Outfit', sans-serif; font-size: 0.78rem;
+  resize: none; height: 70px; outline: none;
+  transition: border-color 0.2s;
+}
+.fb-textarea:focus { border-color: rgba(0,229,160,0.4); }
+.fb-tags { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+.fb-tag {
+  font-size: 0.65rem; padding: 0.2rem 0.5rem; border-radius: 6px;
+  background: var(--card); border: 1px solid var(--border);
+  color: var(--muted); cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+.fb-tag.active { background: rgba(0,229,160,0.08); border-color: rgba(0,229,160,0.3); color: var(--green); }
+.fb-submit {
+  background: var(--green); color: #0a0f0d;
+  border: none; border-radius: 10px; padding: 0.6rem;
+  font-family: 'Outfit', sans-serif; font-size: 0.8rem; font-weight: 600;
+  cursor: pointer; transition: opacity 0.15s;
+}
+.fb-submit:hover { opacity: 0.85; }
+
+.metrics-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+.metric-box {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 10px; padding: 0.7rem; text-align: center;
+}
+.mb-val {
+  font-family: 'Clash Display', sans-serif;
+  font-size: 1.3rem; font-weight: 700;
+}
+.mb-val.green { color: var(--green); }
+.mb-val.amber { color: var(--amber); }
+.mb-val.red   { color: var(--red); }
+.mb-lbl { font-size: 0.6rem; color: var(--muted); margin-top: 0.1rem; }
+
+/* notification toast */
+.toast {
+  position: fixed; bottom: 1.5rem; left: 50%;
+  transform: translateX(-50%) translateY(80px);
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 12px; padding: 0.7rem 1.2rem;
+  font-size: 0.78rem; color: var(--text);
+  z-index: 9999; white-space: nowrap;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+  transition: transform 0.3s cubic-bezier(0.22,1,0.36,1);
+  display: flex; align-items: center; gap: 0.5rem;
+}
+.toast.show { transform: translateX(-50%) translateY(0); }
+.toast-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); flex-shrink: 0; }
+
+/* transition overlay */
+.transition-overlay {
+  position: fixed; inset: 0; background: #0a0a0f;
+  z-index: 9998; pointer-events: none; opacity: 0;
+  transition: opacity 0.15s;
+}
+.transition-overlay.flash { opacity: 0.5; }
+
+/* ripple */
+.ripple {
+  position: absolute; border-radius: 50%;
+  background: rgba(0,229,160,0.2);
+  transform: scale(0); pointer-events: none;
+  animation: rippleAnim 0.5s ease-out forwards;
+}
+@keyframes rippleAnim { to { transform: scale(4); opacity: 0; } }
+
+/* ── RESPONSIVE ───────────────────────────── */
+@media (max-width: 1100px) {
+  .proto-shell { grid-template-columns: 220px 1fr 260px; }
+}
+@media (max-width: 900px) {
+  .proto-shell { grid-template-columns: 1fr; }
+  .flow-panel, .testing-panel { display: none; }
+  .device-stage { padding: 1rem; }
+}
+</style>
+</head>
+<body>
+
+<div class="transition-overlay" id="overlay"></div>
+<div class="toast" id="toast"><div class="toast-dot"></div><span id="toast-msg"></span></div>
+
+<div class="proto-shell">
+
+  <!-- ── LEFT: FLOW PANEL ─────────────────── -->
+  <aside class="flow-panel">
+    <div class="panel-title">Navigation Flow</div>
+
+    <div class="flow-group-label">Auth</div>
+    <div class="flow-node active" id="fn-splash" onclick="goTo('splash')">
+      <div class="fn-dot"></div><div class="fn-label">① Splash Screen</div>
+    </div>
+    <div class="flow-connector"></div>
+    <div class="flow-node" id="fn-onboard" onclick="goTo('onboard')">
+      <div class="fn-dot"></div><div class="fn-label">② Onboarding</div>
+    </div>
+
+    <div class="flow-group-label">Core</div>
+    <div class="flow-node" id="fn-home" onclick="goTo('home')">
+      <div class="fn-dot"></div><div class="fn-label">③ Home Dashboard</div>
+    </div>
+    <div class="flow-connector"></div>
+    <div class="flow-node" id="fn-send" onclick="goTo('send')">
+      <div class="fn-dot"></div><div class="fn-label">④ Send Money</div>
+    </div>
+    <div class="flow-connector"></div>
+    <div class="flow-node" id="fn-success" onclick="goTo('success')">
+      <div class="fn-dot"></div><div class="fn-label">⑤ Success State</div>
+    </div>
+    <div class="flow-connector"></div>
+    <div class="flow-node" id="fn-analytics" onclick="goTo('analytics')">
+      <div class="fn-dot"></div><div class="fn-label">⑥ Spend Analytics</div>
+    </div>
+
+    <div class="interaction-log" id="interaction-log">
+      <div class="panel-title" style="margin-bottom:0.8rem;">Interaction Log</div>
+      <div id="log-entries"></div>
+    </div>
+  </aside>
+
+  <!-- ── CENTER: DEVICE ──────────────────── -->
+  <main class="device-stage">
+    <div class="stage-header">
+      <div class="stage-title">Flo — Finance App</div>
+      <div class="stage-sub">Click any element to navigate · Fully interactive prototype</div>
+      <div class="screen-name-badge" id="screen-badge">● Splash Screen</div>
+    </div>
+
+    <div class="phone-wrap">
+      <div class="phone-frame" id="phone">
+        <div class="phone-notch"></div>
+        <div class="phone-statusbar">
+          <div class="status-time" id="clock">9:41</div>
+          <div class="status-icons">📶 🔋</div>
+        </div>
+
+        <!-- SCREEN 1: SPLASH -->
+        <div class="screen active entering" id="screen-splash">
+          <div class="splash-circles">
+            <div class="splash-circle sc1"></div>
+            <div class="splash-circle sc2"></div>
+            <div class="splash-circle sc3"></div>
+          </div>
+          <div class="splash-logo">flo.</div>
+          <div class="splash-tag">Smart money for real life</div>
+          <button class="splash-btn" onclick="goTo('onboard')">Get Started →</button>
+        </div>
+
+        <!-- SCREEN 2: ONBOARDING -->
+        <div class="screen" id="screen-onboard">
+          <div class="onboard-step">
+            <div class="os-dot done" style="flex:1"></div>
+            <div class="os-dot active" style="flex:2"></div>
+            <div class="os-dot" style="flex:1"></div>
+            <div class="os-dot" style="flex:1"></div>
+          </div>
+          <div class="onboard-illus">
+            <div class="illus-card">
+              <div class="illus-icon">💳</div>
+              <div class="illus-amt">$4,280</div>
+              <div class="illus-sublabel">Connected across 3 accounts<br>Updated in real-time</div>
+            </div>
+          </div>
+          <div class="onboard-text">
+            <div class="onboard-h">All your money,<br>one clear view.</div>
+            <div class="onboard-p">Connect your accounts once and watch your full financial picture come alive — balances, spending, and savings all in one place.</div>
+          </div>
+          <button class="btn-full" onclick="goTo('home')">Connect Accounts</button>
+          <button class="btn-ghost-full" onclick="goTo('home')">Skip for now</button>
+        </div>
+
+        <!-- SCREEN 3: HOME -->
+        <div class="screen" id="screen-home">
+          <div class="home-header">
+            <div>
+              <div class="home-greeting">Good morning,</div>
+              <div class="home-name">Alex Rivera 👋</div>
+            </div>
+            <div class="avatar">AR</div>
+          </div>
+
+          <div class="balance-card" onclick="showToast('💳 Card details coming soon')">
+            <div class="bc-label">Total Balance</div>
+            <div class="bc-amount">$4,280<span style="font-size:1.4rem;color:var(--muted)">.50</span></div>
+            <div class="bc-change">↑ $340 this month</div>
+            <div class="bc-cardnum">•••• •••• •••• 4291</div>
+          </div>
+
+          <div class="quick-actions">
+            <div class="qa-item" onclick="goTo('send')">
+              <div class="qa-icon">↑</div><div class="qa-label">Send</div>
+            </div>
+            <div class="qa-item" onclick="showToast('📥 Request flow coming soon')">
+              <div class="qa-icon">↓</div><div class="qa-label">Request</div>
+            </div>
+            <div class="qa-item" onclick="showToast('💸 Top-up flow coming soon')">
+              <div class="qa-icon">＋</div><div class="qa-label">Top Up</div>
+            </div>
+            <div class="qa-item" onclick="goTo('analytics')">
+              <div class="qa-icon">📊</div><div class="qa-label">Stats</div>
+            </div>
+          </div>
+
+          <div class="section-hd">
+            <div class="section-hd-title">Recent</div>
+            <div class="section-hd-link" onclick="goTo('analytics')">See all →</div>
+          </div>
+          <div class="tx-list">
+            <div class="tx-item" onclick="showToast('🛒 Whole Foods — $48.20')">
+              <div class="tx-icon-wrap" style="background:rgba(0,229,160,0.1);">🛒</div>
+              <div class="tx-info"><div class="tx-name">Whole Foods</div><div class="tx-date">Today, 9:14 AM</div></div>
+              <div class="tx-amt neg">−$48.20</div>
+            </div>
+            <div class="tx-item" onclick="showToast('☕ Blue Bottle — $6.80')">
+              <div class="tx-icon-wrap" style="background:rgba(255,184,48,0.1);">☕</div>
+              <div class="tx-info"><div class="tx-name">Blue Bottle Coffee</div><div class="tx-date">Today, 8:02 AM</div></div>
+              <div class="tx-amt neg">−$6.80</div>
+            </div>
+            <div class="tx-item" onclick="showToast('💰 Salary — +$3,200')">
+              <div class="tx-icon-wrap" style="background:rgba(0,229,160,0.1);">💰</div>
+              <div class="tx-info"><div class="tx-name">Salary Deposit</div><div class="tx-date">May 30</div></div>
+              <div class="tx-amt pos">+$3,200</div>
+            </div>
+            <div class="tx-item" onclick="showToast('🎵 Spotify — $9.99')">
+              <div class="tx-icon-wrap" style="background:rgba(77,159,255,0.1);">🎵</div>
+              <div class="tx-info"><div class="tx-name">Spotify Premium</div><div class="tx-date">May 29</div></div>
+              <div class="tx-amt neg">−$9.99</div>
+            </div>
+            <div class="tx-item" onclick="showToast('🍕 Uber Eats — $32.40')">
+              <div class="tx-icon-wrap" style="background:rgba(255,77,109,0.1);">🍕</div>
+              <div class="tx-info"><div class="tx-name">Uber Eats</div><div class="tx-date">May 28</div></div>
+              <div class="tx-amt neg">−$32.40</div>
+            </div>
+          </div>
+          <div class="bottom-nav">
+            <div class="bn-item active" onclick="showToast('Already on Home')"><div class="bn-icon">🏠</div><div class="bn-label">Home</div></div>
+            <div class="bn-item" onclick="goTo('analytics')"><div class="bn-icon">📊</div><div class="bn-label">Analytics</div></div>
+            <div class="bn-item" onclick="goTo('send')"><div class="bn-icon">↑</div><div class="bn-label">Send</div></div>
+            <div class="bn-item" onclick="showToast('💳 Cards coming soon')"><div class="bn-icon">💳</div><div class="bn-label">Cards</div></div>
+            <div class="bn-item" onclick="showToast('👤 Profile coming soon')"><div class="bn-icon">👤</div><div class="bn-label">Profile</div></div>
+          </div>
+        </div>
+
+        <!-- SCREEN 4: SEND MONEY -->
+        <div class="screen" id="screen-send">
+          <div class="screen-topbar">
+            <div class="back-btn" onclick="goTo('home')">←</div>
+            <div class="topbar-title">Send Money</div>
+          </div>
+          <div class="contact-scroll" id="contact-scroll">
+            <div class="contact-chip selected" onclick="selectContact(this,'Maya L.')">
+              <div class="contact-av" style="background:linear-gradient(135deg,#c94a2b,#ff7c5c)">ML</div>
+              <div class="contact-name">Maya</div>
+            </div>
+            <div class="contact-chip" onclick="selectContact(this,'Jordan K.')">
+              <div class="contact-av" style="background:linear-gradient(135deg,#4d9fff,#6b4fff)">JK</div>
+              <div class="contact-name">Jordan</div>
+            </div>
+            <div class="contact-chip" onclick="selectContact(this,'Sam T.')">
+              <div class="contact-av" style="background:linear-gradient(135deg,#00e5a0,#00b87a)">ST</div>
+              <div class="contact-name">Sam</div>
+            </div>
+            <div class="contact-chip" onclick="selectContact(this,'Priya N.')">
+              <div class="contact-av" style="background:linear-gradient(135deg,#ffb830,#ff7c30)">PN</div>
+              <div class="contact-name">Priya</div>
+            </div>
+            <div class="contact-chip" onclick="selectContact(this,'Chris D.')">
+              <div class="contact-av" style="background:linear-gradient(135deg,#b830ff,#7c30ff)">CD</div>
+              <div class="contact-name">Chris</div>
+            </div>
+          </div>
+          <div class="amount-pad">
+            <div class="amt-display" id="amt-display">$<span id="amt-val">0</span><span class="amt-cents">.00</span></div>
+            <div class="numpad">
+              <div class="np-key" onclick="numpadPress('1')">1</div>
+              <div class="np-key" onclick="numpadPress('2')">2</div>
+              <div class="np-key" onclick="numpadPress('3')">3</div>
+              <div class="np-key" onclick="numpadPress('4')">4</div>
+              <div class="np-key" onclick="numpadPress('5')">5</div>
+              <div class="np-key" onclick="numpadPress('6')">6</div>
+              <div class="np-key" onclick="numpadPress('7')">7</div>
+              <div class="np-key" onclick="numpadPress('8')">8</div>
+              <div class="np-key" onclick="numpadPress('9')">9</div>
+              <div class="np-key" onclick="numpadPress('.')">.</div>
+              <div class="np-key" onclick="numpadPress('0')">0</div>
+              <div class="np-key del action" onclick="numpadPress('del')">⌫</div>
+            </div>
+          </div>
+          <div style="padding:0 1.2rem 1rem;">
+            <button class="btn-full" onclick="sendMoney()" id="send-btn">Send to Maya L.</button>
+          </div>
+          <div class="bottom-nav">
+            <div class="bn-item" onclick="goTo('home')"><div class="bn-icon">🏠</div><div class="bn-label">Home</div></div>
+            <div class="bn-item" onclick="goTo('analytics')"><div class="bn-icon">📊</div><div class="bn-label">Analytics</div></div>
+            <div class="bn-item active"><div class="bn-icon">↑</div><div class="bn-label">Send</div></div>
+            <div class="bn-item"><div class="bn-icon">💳</div><div class="bn-label">Cards</div></div>
+            <div class="bn-item"><div class="bn-icon">👤</div><div class="bn-label">Profile</div></div>
+          </div>
+        </div>
+
+        <!-- SCREEN 5: SUCCESS -->
+        <div class="screen" id="screen-success">
+          <div class="success-ring">✓</div>
+          <div class="success-title">Money Sent!</div>
+          <div class="success-sub" id="success-sub">$25.00 sent to Maya L. She'll receive it instantly.</div>
+          <div class="success-receipt">
+            <div class="rcpt-row"><span class="rcpt-label">Amount</span><span class="rcpt-val green" id="rcpt-amt">$25.00</span></div>
+            <div class="rcpt-row"><span class="rcpt-label">To</span><span class="rcpt-val" id="rcpt-to">Maya L.</span></div>
+            <div class="rcpt-row"><span class="rcpt-label">From</span><span class="rcpt-val">Alex Rivera</span></div>
+            <div class="rcpt-row"><span class="rcpt-label">Date</span><span class="rcpt-val" id="rcpt-date">May 31, 2026</span></div>
+            <div class="rcpt-row"><span class="rcpt-label">Ref</span><span class="rcpt-val" id="rcpt-ref">#FLO-0042</span></div>
+          </div>
+          <button class="btn-full" onclick="goTo('home')">Back to Home</button>
+        </div>
+
+        <!-- SCREEN 6: ANALYTICS -->
+        <div class="screen" id="screen-analytics">
+          <div class="screen-topbar">
+            <div class="back-btn" onclick="goTo('home')">←</div>
+            <div class="topbar-title">Spend Analytics</div>
+          </div>
+          <div class="chart-container">
+            <div class="chart-header">
+              <div class="chart-title">Monthly Spending</div>
+              <div class="chart-period-tabs">
+                <div class="cpt active">6M</div>
+                <div class="cpt" onclick="togglePeriod(this)">1Y</div>
+                <div class="cpt" onclick="togglePeriod(this)">All</div>
+              </div>
+            </div>
+            <div class="bar-chart">
+              <div class="bar-wrap"><div class="bar" style="height:55%;animation-delay:0.05s" onclick="showToast('Dec — $1,820')"></div><div class="bar-lbl">D</div></div>
+              <div class="bar-wrap"><div class="bar" style="height:70%;animation-delay:0.10s" onclick="showToast('Jan — $2,310')"></div><div class="bar-lbl">J</div></div>
+              <div class="bar-wrap"><div class="bar" style="height:60%;animation-delay:0.15s" onclick="showToast('Feb — $1,980')"></div><div class="bar-lbl">F</div></div>
+              <div class="bar-wrap"><div class="bar" style="height:80%;animation-delay:0.20s" onclick="showToast('Mar — $2,640')"></div><div class="bar-lbl">M</div></div>
+              <div class="bar-wrap"><div class="bar" style="height:65%;animation-delay:0.25s" onclick="showToast('Apr — $2,145')"></div><div class="bar-lbl">A</div></div>
+              <div class="bar-wrap"><div class="bar highlight" style="height:90%;animation-delay:0.30s" onclick="showToast('May — $2,970 (current)')"></div><div class="bar-lbl">M</div></div>
+            </div>
+          </div>
+          <div class="section-hd" style="padding:0 1.2rem;margin-bottom:0.6rem;">
+            <div class="section-hd-title">By Category</div>
+          </div>
+          <div class="category-list">
+            <div class="cat-item">
+              <div class="cat-icon-wrap" style="background:rgba(0,229,160,0.1)">🍔</div>
+              <div class="cat-info"><div class="cat-name">Food & Drink</div><div class="cat-sub">34 transactions</div></div>
+              <div class="cat-bar-wrap">
+                <div class="cat-bar-bg"><div class="cat-bar-fill" style="width:72%;background:var(--green)"></div></div>
+              </div>
+              <div class="cat-pct" style="color:var(--green)">$840</div>
+            </div>
+            <div class="cat-item">
+              <div class="cat-icon-wrap" style="background:rgba(77,159,255,0.1)">🚗</div>
+              <div class="cat-info"><div class="cat-name">Transport</div><div class="cat-sub">12 transactions</div></div>
+              <div class="cat-bar-wrap">
+                <div class="cat-bar-bg"><div class="cat-bar-fill" style="width:45%;background:var(--blue)"></div></div>
+              </div>
+              <div class="cat-pct" style="color:var(--blue)">$520</div>
+            </div>
+            <div class="cat-item">
+              <div class="cat-icon-wrap" style="background:rgba(255,184,48,0.1)">🛍️</div>
+              <div class="cat-info"><div class="cat-name">Shopping</div><div class="cat-sub">8 transactions</div></div>
+              <div class="cat-bar-wrap">
+                <div class="cat-bar-bg"><div class="cat-bar-fill" style="width:38%;background:var(--amber)"></div></div>
+              </div>
+              <div class="cat-pct" style="color:var(--amber)">$440</div>
+            </div>
+            <div class="cat-item">
+              <div class="cat-icon-wrap" style="background:rgba(255,77,109,0.1)">🎮</div>
+              <div class="cat-info"><div class="cat-name">Entertainment</div><div class="cat-sub">6 transactions</div></div>
+              <div class="cat-bar-wrap">
+                <div class="cat-bar-bg"><div class="cat-bar-fill" style="width:22%;background:var(--red)"></div></div>
+              </div>
+              <div class="cat-pct" style="color:var(--red)">$260</div>
+            </div>
+            <div class="cat-item">
+              <div class="cat-icon-wrap" style="background:rgba(0,184,122,0.1)">💊</div>
+              <div class="cat-info"><div class="cat-name">Health</div><div class="cat-sub">3 transactions</div></div>
+              <div class="cat-bar-wrap">
+                <div class="cat-bar-bg"><div class="cat-bar-fill" style="width:16%;background:var(--green2)"></div></div>
+              </div>
+              <div class="cat-pct" style="color:var(--green2)">$190</div>
+            </div>
+          </div>
+          <div class="bottom-nav">
+            <div class="bn-item" onclick="goTo('home')"><div class="bn-icon">🏠</div><div class="bn-label">Home</div></div>
+            <div class="bn-item active"><div class="bn-icon">📊</div><div class="bn-label">Analytics</div></div>
+            <div class="bn-item" onclick="goTo('send')"><div class="bn-icon">↑</div><div class="bn-label">Send</div></div>
+            <div class="bn-item"><div class="bn-icon">💳</div><div class="bn-label">Cards</div></div>
+            <div class="bn-item"><div class="bn-icon">👤</div><div class="bn-label">Profile</div></div>
+          </div>
+        </div>
+
+      </div><!-- /phone-frame -->
+    </div><!-- /phone-wrap -->
+  </main>
+
+  <!-- ── RIGHT: USER TESTING PANEL ─────────── -->
+  <aside class="testing-panel">
+    <div class="panel-title"><span class="ts-icon">🧪</span> User Testing</div>
+
+    <!-- Usability Metrics -->
+    <div class="testing-section">
+      <div class="ts-title"><span class="ts-icon">📈</span> Live Metrics</div>
+      <div class="metrics-grid">
+        <div class="metric-box"><div class="mb-val green" id="m-clicks">0</div><div class="mb-lbl">Interactions</div></div>
+        <div class="metric-box"><div class="mb-val amber" id="m-screens">1</div><div class="mb-lbl">Screens Seen</div></div>
+        <div class="metric-box"><div class="mb-val green" id="m-tasks">0/4</div><div class="mb-lbl">Tasks Done</div></div>
+        <div class="metric-box"><div class="mb-val" id="m-time">0s</div><div class="mb-lbl">Session Time</div></div>
+      </div>
+    </div>
+
+    <!-- Task Checklist -->
+    <div class="testing-section">
+      <div class="ts-title"><span class="ts-icon">✅</span> Task Checklist</div>
+      <div class="task-list">
+        <div class="task-item" id="task-onboard"><div class="task-check">○</div><div class="task-text">Complete onboarding</div></div>
+        <div class="task-item" id="task-home"><div class="task-check">○</div><div class="task-text">Reach home dashboard</div></div>
+        <div class="task-item" id="task-send"><div class="task-check">○</div><div class="task-text">Send money to a contact</div><div class="task-time" id="task-send-time"></div></div>
+        <div class="task-item" id="task-analytics"><div class="task-check">○</div><div class="task-text">View spending analytics</div></div>
+      </div>
+    </div>
+
+    <!-- Click Heatmap -->
+    <div class="testing-section">
+      <div class="ts-title"><span class="ts-icon">🌡️</span> Tap Heatmap</div>
+      <div class="heatmap-grid" id="heatmap"></div>
+    </div>
+
+    <!-- Rating -->
+    <div class="testing-section">
+      <div class="ts-title"><span class="ts-icon">⭐</span> Rate This Screen</div>
+      <div class="rating-row" id="stars">
+        <div class="star" onclick="rate(1)">★</div>
+        <div class="star" onclick="rate(2)">★</div>
+        <div class="star" onclick="rate(3)">★</div>
+        <div class="star" onclick="rate(4)">★</div>
+        <div class="star" onclick="rate(5)">★</div>
+      </div>
+      <div style="font-size:0.7rem;color:var(--muted)" id="rating-label">Tap to rate usability</div>
+    </div>
+
+    <!-- Feedback Tags + Note -->
+    <div class="testing-section">
+      <div class="ts-title"><span class="ts-icon">💬</span> Quick Feedback</div>
+      <div class="feedback-form">
+        <div class="fb-tags" id="fb-tags">
+          <div class="fb-tag" onclick="toggleTag(this)">Clear layout</div>
+          <div class="fb-tag" onclick="toggleTag(this)">Too busy</div>
+          <div class="fb-tag" onclick="toggleTag(this)">Easy to use</div>
+          <div class="fb-tag" onclick="toggleTag(this)">Confusing</div>
+          <div class="fb-tag" onclick="toggleTag(this)">Smooth transitions</div>
+          <div class="fb-tag" onclick="toggleTag(this)">Need help text</div>
+        </div>
+        <textarea class="fb-textarea" id="fb-note" placeholder="Add a note about this screen…"></textarea>
+        <button class="fb-submit" onclick="submitFeedback()">Submit Feedback</button>
+      </div>
+    </div>
+  </aside>
+
+</div><!-- /proto-shell -->
+
+<script>
+// ── STATE ─────────────────────────────────
+let currentScreen = 'splash';
+let clickCount = 0;
+let seenScreens = new Set(['splash']);
+let tasksDone = 0;
+let sessionStart = Date.now();
+let sendTarget = 'Maya L.';
+let amtStr = '0';
+let feedbackStore = [];
+let heatmapData = new Array(25).fill(0);
+
+// ── SCREEN NAMES ──────────────────────────
+const screenNames = {
+  splash: 'Splash Screen',
+  onboard: 'Onboarding',
+  home: 'Home Dashboard',
+  send: 'Send Money',
+  success: 'Success',
+  analytics: 'Spend Analytics'
+};
+
+// ── NAVIGATION ────────────────────────────
+function goTo(name) {
+  if (name === currentScreen) return;
+
+  const prev = document.getElementById('screen-' + currentScreen);
+  const next = document.getElementById('screen-' + name);
+  if (!next) return;
+
+  prev.classList.remove('active','entering');
+  prev.classList.add('exiting');
+  setTimeout(() => { prev.classList.remove('exiting'); }, 300);
+
+  next.classList.remove('exiting');
+  next.classList.add('active','entering');
+  setTimeout(() => next.classList.remove('entering'), 400);
+
+  currentScreen = name;
+
+  // update flow panel
+  document.querySelectorAll('.flow-node').forEach(n => n.classList.remove('active'));
+  const fn = document.getElementById('fn-' + name);
+  if (fn) fn.classList.add('active');
+
+  // badge
+  document.getElementById('screen-badge').textContent = '● ' + screenNames[name];
+
+  // track
+  seenScreens.add(name);
+  clickCount++;
+  updateMetrics();
+  addLog('🖥️', `Navigated to ${screenNames[name]}`);
+
+  // tasks
+  checkTasks(name);
+}
+
+// ── TASK TRACKING ─────────────────────────
+function checkTasks(screen) {
+  if (screen === 'onboard') completeTask('task-onboard', 'Completed onboarding');
+  if (screen === 'home')    completeTask('task-home', 'Reached home dashboard');
+  if (screen === 'analytics') completeTask('task-analytics', 'Viewed analytics');
+}
+
+function completeTask(id, msg) {
+  const el = document.getElementById(id);
+  if (!el || el.classList.contains('done')) return;
+  el.classList.add('done');
+  el.querySelector('.task-check').textContent = '✓';
+  tasksDone++;
+  document.getElementById('m-tasks').textContent = tasksDone + '/4';
+  showToast('✅ Task: ' + msg);
+}
+
+// ── SEND MONEY / NUMPAD ───────────────────
+function selectContact(el, name) {
+  document.querySelectorAll('.contact-chip').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  sendTarget = name;
+  document.getElementById('send-btn').textContent = 'Send to ' + name;
+  addLog('👤', 'Selected contact: ' + name);
+  clickCount++;
+  updateMetrics();
+}
+
+function numpadPress(key) {
+  clickCount++;
+  updateMetrics();
+  if (key === 'del') {
+    amtStr = amtStr.slice(0, -1) || '0';
+  } else if (key === '.') {
+    if (!amtStr.includes('.')) amtStr += '.';
+  } else {
+    if (amtStr === '0') amtStr = key;
+    else amtStr += key;
+    if (amtStr.length > 8) amtStr = amtStr.slice(0, 8);
+  }
+  document.getElementById('amt-val').textContent = amtStr;
+  addLog('🔢', 'Keypress: ' + key);
+}
+
+function sendMoney() {
+  if (parseFloat(amtStr) <= 0) { showToast('⚠️ Enter an amount first'); return; }
+  const amt = '$' + parseFloat(amtStr).toFixed(2);
+  document.getElementById('rcpt-amt').textContent = amt;
+  document.getElementById('rcpt-to').textContent = sendTarget;
+  document.getElementById('success-sub').textContent = amt + ' sent to ' + sendTarget + '. They\'ll receive it instantly.';
+  document.getElementById('rcpt-ref').textContent = '#FLO-' + String(Math.floor(Math.random()*9000)+1000);
+  completeTask('task-send', 'Sent money to ' + sendTarget);
+  document.getElementById('task-send-time').textContent = elapsedTime();
+  amtStr = '0';
+  document.getElementById('amt-val').textContent = '0';
+  goTo('success');
+}
+
+// ── ANALYTICS TABS ────────────────────────
+function togglePeriod(el) {
+  document.querySelectorAll('.cpt').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  showToast('📅 Period: ' + el.textContent);
+  clickCount++; updateMetrics();
+}
+
+// ── RATINGS ───────────────────────────────
+function rate(n) {
+  const stars = document.querySelectorAll('#stars .star');
+  stars.forEach((s, i) => { s.classList.toggle('lit', i < n); });
+  const labels = ['', 'Very confusing', 'Hard to use', 'Okay', 'Good flow', 'Perfect! ✨'];
+  document.getElementById('rating-label').textContent = labels[n];
+  addLog('⭐', 'Rated screen: ' + n + '/5 — ' + labels[n]);
+  clickCount++; updateMetrics();
+}
+
+function toggleTag(el) {
+  el.classList.toggle('active');
+  clickCount++; updateMetrics();
+}
+
+function submitFeedback() {
+  const tags = [...document.querySelectorAll('.fb-tag.active')].map(t => t.textContent);
+  const note = document.getElementById('fb-note').value;
+  const entry = { screen: currentScreen, tags, note, time: new Date().toLocaleTimeString() };
+  feedbackStore.push(entry);
+  document.querySelectorAll('.fb-tag').forEach(t => t.classList.remove('active'));
+  document.getElementById('fb-note').value = '';
+  showToast('💬 Feedback recorded — thanks!');
+  addLog('📝', 'Feedback submitted for ' + screenNames[currentScreen]);
+}
+
+// ── INTERACTION LOG ───────────────────────
+function addLog(icon, text) {
+  const log = document.getElementById('log-entries');
+  const entry = document.createElement('div');
+  entry.className = 'log-entry';
+  entry.innerHTML = `<div class="log-icon">${icon}</div><div class="log-text">${text}</div><div class="log-time">${elapsedTime()}</div>`;
+  log.insertBefore(entry, log.firstChild);
+  if (log.children.length > 12) log.removeChild(log.lastChild);
+}
+
+// ── METRICS ──────────────────────────────
+function updateMetrics() {
+  document.getElementById('m-clicks').textContent = clickCount;
+  document.getElementById('m-screens').textContent = seenScreens.size;
+  // heatmap update
+  const i = Math.floor(Math.random() * 25);
+  heatmapData[i]++;
+  renderHeatmap();
+}
+
+function renderHeatmap() {
+  const grid = document.getElementById('heatmap');
+  if (!grid.children.length) {
+    for (let i = 0; i < 25; i++) {
+      const cell = document.createElement('div');
+      cell.className = 'hm-cell';
+      grid.appendChild(cell);
+    }
+  }
+  const max = Math.max(...heatmapData, 1);
+  [...grid.children].forEach((c, i) => {
+    const intensity = heatmapData[i] / max;
+    const r = Math.round(255 * intensity);
+    const g = Math.round(229 * (1 - intensity) + 80 * intensity);
+    const b = Math.round(160 * (1 - intensity));
+    c.style.background = intensity < 0.05
+      ? 'rgba(255,255,255,0.04)'
+      : `rgba(${r},${g},${b},${0.3 + intensity * 0.7})`;
+  });
+}
+
+// ── TOAST ─────────────────────────────────
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  document.getElementById('toast-msg').textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+  clickCount++; updateMetrics();
+  addLog('💬', msg);
+}
+
+// ── CLOCK ─────────────────────────────────
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clock').textContent =
+    now.getHours() + ':' + String(now.getMinutes()).padStart(2,'0');
+}
+setInterval(updateClock, 10000); updateClock();
+
+// ── SESSION TIMER ─────────────────────────
+function elapsedTime() {
+  const s = Math.floor((Date.now() - sessionStart) / 1000);
+  return s < 60 ? s + 's' : Math.floor(s/60) + 'm ' + (s%60) + 's';
+}
+setInterval(() => {
+  document.getElementById('m-time').textContent = elapsedTime();
+}, 1000);
+
+// ── INIT ──────────────────────────────────
+renderHeatmap();
+addLog('🚀', 'Prototype session started');
+</script>
+</body>
+</html>
